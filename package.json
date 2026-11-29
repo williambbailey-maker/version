@@ -14,7 +14,8 @@
     "gen:icons": "node scripts/gen-icons.mjs",
     "import": "tsx scripts/import.ts",
     "tauri": "tauri",
-    "gen:desktop-icon": "node scripts/gen-desktop-icon.mjs && tauri icon src-tauri/app-icon.png -o src-tauri/icons"
+    "gen:desktop-icon": "node scripts/gen-desktop-icon.mjs && tauri icon src-tauri/app-icon.png -o src-tauri/icons",
+    "gen:plugin": "tsx scripts/gen-plugin-presets.ts"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
