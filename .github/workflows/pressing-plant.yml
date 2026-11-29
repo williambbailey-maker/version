@@ -1,0 +1,129 @@
+# Builds the Pressing Plant plugins (AU + VST3, Apple Silicon and Intel).
+#
+# Runs when pressing-plant/ changes, or by hand from the Actions tab. On main it
+# publishes one installer for the whole suite to a release; on a pull request it
+# only builds, tests and validates, and keeps the installer as a run artifact.
+name: Pressing Plant
+
+on:
+  push:
+    branches: [main]
+    paths: ['pressing-plant/**', '.github/workflows/pressing-plant.yml']
+  pull_request:
+    paths: ['pressing-plant/**', '.github/workflows/pressing-plant.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: pressing-plant-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # target | product name | AU code
+  PLUGINS: |
+    Seesaw|Seesaw|Sesw
+    Iron|Iron|Iron
+    ValveReel|Valve & Reel|Vlrl
+    Throw|Throw|Thrw
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S pressing-plant -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: DSP tests
+        run: |
+          cmake --build build --target pp_dsp_tests -j 4
+          ./build/pp_dsp_tests
+
+      - name: Build AU and VST3
+        run: |
+          TARGETS=""
+          while IFS='|' read -r target product code; do
+            [ -z "$target" ] && continue
+            TARGETS="$TARGETS ${target}_AU ${target}_VST3"
+          done <<< "$PLUGINS"
+          cmake --build build --target $TARGETS -j 4
+
+      - name: Check and sign
+        run: |
+          while IFS='|' read -r target product code; do
+            [ -z "$target" ] && continue
+            AU="build/${target}_artefacts/Release/AU/${product}.component"
+            VST3="build/${target}_artefacts/Release/VST3/${product}.vst3"
+            echo "== $product"
+            lipo -archs "$AU/Contents/MacOS/$product"
+            lipo -archs "$VST3/Contents/MacOS/$product"
+            lipo -archs "$AU/Contents/MacOS/$product" | grep -q x86_64
+            lipo -archs "$AU/Contents/MacOS/$product" | grep -q arm64
+            codesign --force --deep --sign - "$AU"
+            codesign --force --deep --sign - "$VST3"
+            codesign --verify --deep --strict "$AU"
+            codesign --verify --deep --strict "$VST3"
+          done <<< "$PLUGINS"
+
+      - name: Validate the Audio Units (Apple's auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          while IFS='|' read -r target product code; do
+            [ -z "$target" ] && continue
+            cp -R "build/${target}_artefacts/Release/AU/${product}.component" ~/Library/Audio/Plug-Ins/Components/
+          done <<< "$PLUGINS"
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          while IFS='|' read -r target product code; do
+            [ -z "$target" ] && continue
+            echo "== $product"
+            auval -v aufx "$code" Prpl > "auval-$target.log" 2>&1 || { cat "auval-$target.log"; exit 1; }
+            tail -n 4 "auval-$target.log"
+          done <<< "$PLUGINS"
+
+      - name: Build the installer
+        id: pkg
+        run: |
+          VERSION=$(sed -n 's/^project(PressingPlant VERSION \([0-9.]*\).*/\1/p' pressing-plant/CMakeLists.txt)
+          ROOT=pkgroot/Library/Audio/Plug-Ins
+          mkdir -p "$ROOT/Components" "$ROOT/VST3"
+          while IFS='|' read -r target product code; do
+            [ -z "$target" ] && continue
+            cp -R "build/${target}_artefacts/Release/AU/${product}.component" "$ROOT/Components/"
+            cp -R "build/${target}_artefacts/Release/VST3/${product}.vst3" "$ROOT/VST3/"
+          done <<< "$PLUGINS"
+          pkgbuild --root pkgroot --identifier co.dunwell.pressingplant.pkg --version "$VERSION" --install-location / "Pressing-Plant-$VERSION.pkg"
+          ls -lh *.pkg
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "file=Pressing-Plant-$VERSION.pkg" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pressing-plant
+          path: ${{ steps.pkg.outputs.file }}
+
+      - name: Publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: pressing-plant-v${{ steps.pkg.outputs.version }}
+          FILE: ${{ steps.pkg.outputs.file }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Pressing Plant: Seesaw (tilt EQ), Iron (coloured limiter), Valve & Reel (tube and tape saturation) and Throw (dual delay), as AU and VST3.
+
+          **Install**
+          1. Download the .pkg below and open it.
+          2. macOS will say it cannot verify the installer. Open System Settings, go to Privacy & Security, scroll down, and click "Open Anyway". You only do this once.
+          3. Follow the installer. It asks for your Mac password because plugins live in a system folder.
+          4. Restart your music software. The plugins are listed under "Pressing Plant".
+
+          **Pro Tools**
+          Pro Tools cannot load them directly. Put a wrapper plugin (Blue Cat PatchWork or DDMF Metaplugin) on the track and pick the plugin inside it.
+          NOTES
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" --title "Pressing Plant v${TAG#pressing-plant-v}" --notes-file notes.md --target "$GITHUB_SHA"
+          fi
