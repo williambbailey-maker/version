@@ -31,6 +31,8 @@ import { DEFAULT_ROOM } from './lib/room'
 import { tagCounts } from './lib/search'
 import { deleteSession, listSessions, resolveStack, saveSession, snapshotStack, updateSessionNotes } from './lib/sessions'
 import type { Session } from './lib/sessions'
+import { compressedCount, exportStack, exportable } from './lib/stackExport'
+import { download } from './lib/retempo'
 import { supabase } from './lib/supabase'
 import type { Loop } from './engine/types'
 
@@ -183,6 +185,31 @@ function Studio() {
         fail(e)
       }
     })()
+  }
+
+  /** Download every sample in the stack at the drum tempo, from the audio already loaded. */
+  const stackTracks = engine.samples.flatMap((s) => {
+    const loop = s.loop ?? s.pending
+    return loop ? [{ loop, speed: s.speed }] : []
+  })
+  const canExport = exportable(stackTracks).length > 0
+  const [exporting, setExporting] = useState(false)
+  const onExportStack = async () => {
+    setExporting(true)
+    try {
+      const bpm = engine.masterBPM
+      const out = await exportStack(stackTracks, bpm)
+      download(out.blob, out.filename)
+      const lossy = compressedCount(exportable(stackTracks))
+      setNotice(
+        `Exported ${out.count} sample${out.count === 1 ? '' : 's'} at ${bpm} BPM to Downloads.` +
+          (lossy ? ` ${lossy === out.count ? (lossy === 1 ? 'It' : 'They') : lossy} came from the library's MP3 cop${lossy === 1 ? 'y' : 'ies'}, so ${lossy === 1 ? 'it is' : 'they are'} not full quality.` : ''),
+      )
+    } catch (e) {
+      fail(e)
+    } finally {
+      setExporting(false)
+    }
   }
 
   /** Master fader: applied at once and remembered on this device. */
@@ -400,7 +427,7 @@ function Studio() {
           label="What's playing"
           sub="drums set the clock, samples follow"
           aside={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               {engine.playing ? (
                 <button type="button" onClick={onToggle} className="pill pill-accent">
                   Stop
@@ -417,6 +444,9 @@ function Studio() {
               </button>
               <button type="button" onClick={openSessions} disabled={!hasStack} className="pill pill-outline">
                 Save stack
+              </button>
+              <button type="button" onClick={() => void onExportStack()} disabled={!canExport || exporting} className="pill pill-outline" title="Download the samples in the stack as 24-bit WAVs at the drum tempo">
+                {exporting ? 'Exporting…' : 'Export'}
               </button>
             </div>
           }
