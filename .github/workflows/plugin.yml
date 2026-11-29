@@ -1,0 +1,98 @@
+# Builds the Loop Lab Booster plugin (AU + VST3, Apple Silicon and Intel).
+#
+# Runs when plugin/ changes, or by hand from the Actions tab. On main it
+# publishes the installer to the "Loop Lab Booster" release; on a pull
+# request it only builds, tests and validates.
+name: Plugin
+
+on:
+  push:
+    branches: [main]
+    paths: ['plugin/**', '.github/workflows/plugin.yml']
+  pull_request:
+    paths: ['plugin/**', '.github/workflows/plugin.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: DSP tests
+        run: |
+          cmake --build build --target looplab_dsp_tests -j 4
+          ./build/looplab_dsp_tests
+
+      - name: Build AU and VST3
+        run: cmake --build build --target LoopLabBooster_AU LoopLabBooster_VST3 -j 4
+
+      - name: Check and sign
+        run: |
+          AU="build/LoopLabBooster_artefacts/Release/AU/Loop Lab Booster.component"
+          VST3="build/LoopLabBooster_artefacts/Release/VST3/Loop Lab Booster.vst3"
+          lipo -archs "$AU/Contents/MacOS/Loop Lab Booster"
+          lipo -archs "$VST3/Contents/MacOS/Loop Lab Booster"
+          codesign --force --deep --sign - "$AU"
+          codesign --force --deep --sign - "$VST3"
+          codesign --verify --deep --strict "$AU"
+          codesign --verify --deep --strict "$VST3"
+
+      - name: Validate the Audio Unit (Apple's auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/LoopLabBooster_artefacts/Release/AU/Loop Lab Booster.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -v aufx Lbst Lplb
+
+      - name: Build the installer
+        id: pkg
+        run: |
+          VERSION=$(sed -n 's/^project(LoopLabBooster VERSION \([0-9.]*\).*/\1/p' plugin/CMakeLists.txt)
+          ROOT=pkgroot/Library/Audio/Plug-Ins
+          mkdir -p "$ROOT/Components" "$ROOT/VST3"
+          cp -R "build/LoopLabBooster_artefacts/Release/AU/Loop Lab Booster.component" "$ROOT/Components/"
+          cp -R "build/LoopLabBooster_artefacts/Release/VST3/Loop Lab Booster.vst3" "$ROOT/VST3/"
+          pkgbuild --root pkgroot --identifier co.dunwell.looplab.booster.pkg --version "$VERSION" --install-location / "Loop-Lab-Booster-$VERSION.pkg"
+          ls -lh *.pkg
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "file=Loop-Lab-Booster-$VERSION.pkg" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loop-lab-booster
+          path: ${{ steps.pkg.outputs.file }}
+
+      - name: Publish
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: plugin-v${{ steps.pkg.outputs.version }}
+          FILE: ${{ steps.pkg.outputs.file }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Loop Lab's track effect as an AU and VST3 plugin, with the same 17 presets.
+
+          **Install**
+          1. Download the .pkg below and open it.
+          2. macOS will say it cannot verify the installer. Open System Settings, go to Privacy & Security, scroll down, and click "Open Anyway". You only do this once.
+          3. Follow the installer. It asks for your Mac password because plugins live in a system folder.
+          4. Restart your music software. The plugin is called "Loop Lab Booster", by "Loop Lab".
+
+          **Pro Tools**
+          Pro Tools cannot load it directly. Put a wrapper plugin (DDMF Metaplugin or Blue Cat PatchWork) on the track and pick Loop Lab Booster inside it.
+          NOTES
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" --title "Loop Lab Booster v${TAG#plugin-v}" --notes-file notes.md --target "$GITHUB_SHA"
+          fi

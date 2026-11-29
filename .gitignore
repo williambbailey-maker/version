@@ -11,3 +11,7 @@ dist
 # Tauri desktop build
 src-tauri/target
 src-tauri/gen
+
+# Plugin build output
+plugin/build
+build
