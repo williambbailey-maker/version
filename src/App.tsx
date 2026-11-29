@@ -31,7 +31,7 @@ import { DEFAULT_ROOM } from './lib/room'
 import { tagCounts } from './lib/search'
 import { deleteSession, listSessions, resolveStack, saveSession, snapshotStack, updateSessionNotes } from './lib/sessions'
 import type { Session } from './lib/sessions'
-import { compressedCount, exportStack, exportable } from './lib/stackExport'
+import { compressedCount, effectCount, exportStack, exportable } from './lib/stackExport'
 import { download } from './lib/retempo'
 import { supabase } from './lib/supabase'
 import type { Loop } from './engine/types'
@@ -190,7 +190,7 @@ function Studio() {
   /** Download the drum loop and every sample in the stack at the drum tempo, from the audio already loaded. */
   const stackTracks = [engine.drums, ...engine.samples].flatMap((s) => {
     const loop = s.loop ?? s.pending
-    return loop ? [{ loop, speed: s.speed }] : []
+    return loop ? [{ loop, speed: s.speed, boost: s.boost }] : []
   })
   const canExport = exportable(stackTracks).length > 0
   const [exporting, setExporting] = useState(false)
@@ -201,8 +201,9 @@ function Studio() {
       const out = await exportStack(stackTracks, bpm)
       download(out.blob, out.filename)
       const lossy = compressedCount(exportable(stackTracks))
+      const withFx = effectCount(exportable(stackTracks))
       setNotice(
-        `Exported ${out.count} loop${out.count === 1 ? '' : 's'} at ${bpm} BPM to Downloads.` +
+        `Exported ${out.count} loop${out.count === 1 ? '' : 's'} at ${bpm} BPM to Downloads, ${out.count === 1 ? 'at the standard level' : 'all at the same level'}${withFx ? `, ${withFx} with FX` : ''}.` +
           (lossy ? ` ${lossy === out.count ? (lossy === 1 ? 'It' : 'They') : lossy} came from the library's MP3 cop${lossy === 1 ? 'y' : 'ies'}, so ${lossy === 1 ? 'it is' : 'they are'} not full quality.` : ''),
       )
     } catch (e) {
@@ -445,7 +446,7 @@ function Studio() {
               <button type="button" onClick={openSessions} disabled={!hasStack} className="pill pill-outline">
                 Save stack
               </button>
-              <button type="button" onClick={() => void onExportStack()} disabled={!canExport || exporting} className="pill pill-outline" title="Download the drum loop and the samples in the stack as 24-bit WAVs at the drum tempo">
+              <button type="button" onClick={() => void onExportStack()} disabled={!canExport || exporting} className="pill pill-outline" title="Download the drum loop and the samples in the stack as 24-bit WAVs at the drum tempo, all at the same level, with FX where it is on">
                 {exporting ? 'Exporting…' : 'Export'}
               </button>
             </div>

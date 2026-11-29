@@ -125,6 +125,15 @@ export function ioGains(params: BoostParams): { pre: number; post: number } {
   return { pre: dbToGain(params.input + shift), post: dbToGain(params.output - shift) }
 }
 
+/**
+ * How late the processed signal leaves the chain, in frames: the
+ * compressor's 6 ms lookahead plus the waveshaper's 2x oversampling
+ * filters. (The plugin reports the same figure to its host.)
+ */
+export function boosterLatencyFrames(sampleRate: number): number {
+  return Math.floor(0.006 * sampleRate) + 128
+}
+
 // ---- the node chain ---------------------------------------------------------
 
 const TAU = 0.01
