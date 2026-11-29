@@ -187,8 +187,8 @@ function Studio() {
     })()
   }
 
-  /** Download every sample in the stack at the drum tempo, from the audio already loaded. */
-  const stackTracks = engine.samples.flatMap((s) => {
+  /** Download the drum loop and every sample in the stack at the drum tempo, from the audio already loaded. */
+  const stackTracks = [engine.drums, ...engine.samples].flatMap((s) => {
     const loop = s.loop ?? s.pending
     return loop ? [{ loop, speed: s.speed }] : []
   })
@@ -202,7 +202,7 @@ function Studio() {
       download(out.blob, out.filename)
       const lossy = compressedCount(exportable(stackTracks))
       setNotice(
-        `Exported ${out.count} sample${out.count === 1 ? '' : 's'} at ${bpm} BPM to Downloads.` +
+        `Exported ${out.count} loop${out.count === 1 ? '' : 's'} at ${bpm} BPM to Downloads.` +
           (lossy ? ` ${lossy === out.count ? (lossy === 1 ? 'It' : 'They') : lossy} came from the library's MP3 cop${lossy === 1 ? 'y' : 'ies'}, so ${lossy === 1 ? 'it is' : 'they are'} not full quality.` : ''),
       )
     } catch (e) {
@@ -445,7 +445,7 @@ function Studio() {
               <button type="button" onClick={openSessions} disabled={!hasStack} className="pill pill-outline">
                 Save stack
               </button>
-              <button type="button" onClick={() => void onExportStack()} disabled={!canExport || exporting} className="pill pill-outline" title="Download the samples in the stack as 24-bit WAVs at the drum tempo">
+              <button type="button" onClick={() => void onExportStack()} disabled={!canExport || exporting} className="pill pill-outline" title="Download the drum loop and the samples in the stack as 24-bit WAVs at the drum tempo">
                 {exporting ? 'Exporting…' : 'Export'}
               </button>
             </div>
