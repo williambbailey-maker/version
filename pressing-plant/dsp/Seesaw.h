@@ -39,7 +39,7 @@ class Seesaw {
         {"Rumble Guard", "frl=30&fsl=24"},
         {"Telephone", "frl=300&fsl=24&frh=3400&fsh=24&frsl=3"},
     };
-    static const PluginInfo i = {"Seesaw", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), false, nullptr, 0};
+    static const PluginInfo i = {"Tilt EQ", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), false, nullptr, 0};
     return i;
   }
 

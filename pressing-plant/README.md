@@ -6,11 +6,12 @@ See `.github/workflows/pressing-plant.yml`.
 
 | Plugin | What it is | AU code | Folder |
 | --- | --- | --- | --- |
-| Seesaw | Tilt EQ with a movable range, loudness modes, variable-slope cuts | `Sesw` | `plugins/seesaw` |
-| Iron | Coloured limiter / compressor with transformer saturation | `Iron` | `plugins/iron` |
-| Valve & Reel (listed in hosts as "Valve and Reel") | Tube + tape saturation, opto compressor, tone and emphasis filters | `Vlrl` | `plugins/valve-reel` |
-| Throw | Dual delay for performing: glide, note grid, ping-pong, tape, spring | `Thrw` | `plugins/throw` |
+| Tilt EQ | Tilt EQ with a movable range, loudness modes, variable-slope cuts | `Sesw` | `plugins/seesaw` |
+| Color Limiter | Coloured limiter / compressor with transformer saturation | `Iron` | `plugins/iron` |
+| Tube Tape | Tube + tape saturation, opto compressor, tone and emphasis filters | `Vlrl` | `plugins/valve-reel` |
+| Dual Delay | Dual delay for performing: glide, note grid, ping-pong, tape, spring | `Thrw` | `plugins/throw` |
 
+Source files and build targets keep their working names (Seesaw, Iron, ValveReel, Throw).
 Manufacturer code `Prpl`, company "Pressing Plant". **Plugin codes are permanent**: never
 change one after a release, and add new ones to this table.
 
@@ -47,14 +48,14 @@ tests/
 
 All DSP here is original. Values with no published basis are design choices to tune by ear.
 
-**Seesaw.** Eight first-order shelves, log-spaced between Range Low and Range High, sum to a
+**Tilt EQ.** Eight first-order shelves, log-spaced between Range Low and Range High, sum to a
 near-straight line in dB per octave (a 33 dB span over 10 Hz to 24 kHz measures -2.9 dB/oct).
 Loudness modes: Standard (equal and opposite), Treble (bass fixed), Bass (treble fixed), Auto
 (offset that keeps K-weighted pink noise at the same loudness). Low and high cuts: 6 to 48
 dB/oct continuous, by blending Butterworth cascades of neighbouring order; -3 dB at the corner
 at every slope; resonance is a bell at the corner. The cut at the end of its range is off.
 
-**Iron.** Feed-forward limiter with a 6 dB knee and ratios 2 / 4 / 8 / 20. The detector is split
+**Color Limiter.** Feed-forward limiter with a 6 dB knee and ratios 2 / 4 / 8 / 20. The detector is split
 at 250 Hz with separate attack and release per band; Warmth re-weights the bands and scales
 the times (it is not an EQ). A slower second stage lengthens release after sustained limiting.
 Color drives an input and an output transformer stage (bass-weighted odd saturation), harder
@@ -62,7 +63,7 @@ as the threshold drops; above 100 % the cores are driven up to 2.5x harder. Auto
 `-threshold * (1 - 1/ratio) * (1 + auto/20)`: never derived from the signal. Left/Right or
 Mid/Side linking with side detector gain. External sidechain bus.
 
-**Valve & Reel.** Drive and Calibration set the level into the models and are taken back out
+**Tube Tape.** Drive and Calibration set the level into the models and are taken back out
 afterwards. Nine tube voicings (asymmetric shaper with bias, bass weighting, sag) and ten tape
 voicings (band limits from the published machine specs, head bump, odd saturation, level-
 dependent high-frequency loss, hiss and mains hum). Amounts: 0 to 100 % blends the stage in,
@@ -73,7 +74,7 @@ runs from shelf boost through shelf cut to a true 12 dB/oct cut. Emphasis: the s
 shelves only, applied before the saturators and exactly inverted after (flat to 0.0001 dB with
 the saturators off).
 
-**Throw.** Two mono delay lines, 3 ms to 8 s. Time is 0 to 1000 thousandths of the tempo unit
+**Dual Delay.** Two mono delay lines, 3 ms to 8 s. Time is 0 to 1000 thousandths of the tempo unit
 (a quarter note, or the MS value) times the multiplier, pulled toward the enabled note buttons
 by Quantize. Glide slews the read head (pitch bends); with glide off, a second head crossfades
 in. The write side of each loop runs soft limiter, tape (lo-fi morphs from a wide clean machine
@@ -87,9 +88,9 @@ Hold and Spring Hold are switches to automate or click.
 
 - HQ mode (oversampling). The saturators run at the host rate; very hard drive will alias.
 - A/B, undo, per-control preset locks, typed note entry, tap tempo, meters inside sliders.
-- Throw: `abts` (A/B Time Sync) is stored and recalled but does not link the two time knobs;
+- Dual Delay: `abts` (A/B Time Sync) is stored and recalled but does not link the two time knobs;
   the tempo-multiplier steps (1/2x, 1x, 2x, 3x, 4x) are a guess.
-- Valve & Reel: filter resonance is a bell and does not self-oscillate.
+- Tube Tape: filter resonance is a bell and does not self-oscillate.
 - Loading in a real host is not covered by CI. Apple's `auval` is.
 
 ## Licences

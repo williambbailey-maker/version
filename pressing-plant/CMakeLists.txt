@@ -73,8 +73,8 @@ function(pp_plugin target product code folder categories)
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
 endfunction()
 
-pp_plugin(Seesaw    "Seesaw"       Sesw seesaw     "Fx;EQ")
-pp_plugin(Iron      "Iron"         Iron iron       "Fx;Dynamics")
-# "Valve and Reel" on disk and in host lists: an ampersand breaks JUCE's VST3 packaging step.
-pp_plugin(ValveReel "Valve and Reel" Vlrl valve-reel "Fx;Distortion")
-pp_plugin(Throw     "Throw"        Thrw throw      "Fx;Delay")
+pp_plugin(Seesaw    "Tilt EQ"       Sesw seesaw     "Fx;EQ")
+pp_plugin(Iron      "Color Limiter" Iron iron       "Fx;Dynamics")
+# Product names are plain words: an ampersand breaks JUCE's VST3 packaging step.
+pp_plugin(ValveReel "Tube Tape"     Vlrl valve-reel "Fx;Distortion")
+pp_plugin(Throw     "Dual Delay"    Thrw throw      "Fx;Delay")

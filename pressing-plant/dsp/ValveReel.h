@@ -71,7 +71,7 @@ class ValveReel {
         {"Bus Reel", "tpm=7&tboo=0"},
         {"Shoebox Deck", "tbm=3&tbbi=50&tp=150&tpm=5&tpn=70"},
     };
-    static const PluginInfo i = {"Valve & Reel", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), false, "VU", 1.0};
+    static const PluginInfo i = {"Tube Tape", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), false, "VU", 1.0};
     return i;
   }
 

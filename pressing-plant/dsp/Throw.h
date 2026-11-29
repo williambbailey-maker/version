@@ -91,7 +91,7 @@ class Throw {
         {"Spring Double", "at=551.5&abts=100&bt=407.9&t-mo=2&t-ms=100&sa=30&fb=0&tape=50&tapelf=200&tapew=50&aim=2&aog=-3&sp-dm=1"},
         {"Chewed Loop", "at=500&pong=2&t-mo=2&t-ms=2000&t-mul-d=0&sa=50&fb=52&mix=100&tape=150&tapelf=200&tapew=200&fa=65&ff=2000&apan=0&aog=-6&g-t=2000&g-mo=1"},
     };
-    static const PluginInfo i = {"Throw", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), false, nullptr, 0};
+    static const PluginInfo i = {"Dual Delay", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), false, nullptr, 0};
     return i;
   }
 

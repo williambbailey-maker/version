@@ -67,7 +67,7 @@ class Iron {
         {"Slow Rider", "th=-18&rt=2&wm=100&cre=8&auto=-12"},
         {"Bring Up The Room", "th=-30&wm=-50&cat=0.5&cre=0.5&auto=-12&lm=1&lsg=3&mix=62"},
     };
-    static const PluginInfo i = {"Iron", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), true, "GR", 24.0};
+    static const PluginInfo i = {"Color Limiter", p, kNum, presets, static_cast<int>(sizeof presets / sizeof presets[0]), true, "GR", 24.0};
     return i;
   }
 

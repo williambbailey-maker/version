@@ -20,10 +20,10 @@ concurrency:
 env:
   # target | product name | AU code
   PLUGINS: |
-    Seesaw|Seesaw|Sesw
-    Iron|Iron|Iron
-    ValveReel|Valve and Reel|Vlrl
-    Throw|Throw|Thrw
+    Seesaw|Tilt EQ|Sesw
+    Iron|Color Limiter|Iron
+    ValveReel|Tube Tape|Vlrl
+    Throw|Dual Delay|Thrw
 
 jobs:
   mac:
@@ -111,7 +111,7 @@ jobs:
           FILE: ${{ steps.pkg.outputs.file }}
         run: |
           cat > notes.md <<'NOTES'
-          Pressing Plant: Seesaw (tilt EQ), Iron (coloured limiter), Valve & Reel (tube and tape saturation) and Throw (dual delay), as AU and VST3.
+          Pressing Plant: Tilt EQ, Color Limiter, Tube Tape and Dual Delay, as AU and VST3.
 
           **Install**
           1. Download the .pkg below and open it.
