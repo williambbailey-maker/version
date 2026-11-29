@@ -1,7 +1,7 @@
 /**
- * Export what is in the stack: every sample rendered at the tempo it is
- * playing at, as 24-bit WAV, straight from the audio the app already has
- * loaded. Nothing has to be picked from disk.
+ * Export what is in the stack: the drum loop and every sample, each
+ * rendered at the tempo it is playing at, as 24-bit WAV, straight from
+ * the audio the app already has loaded. Nothing has to be picked from disk.
  *
  * The render is the same varispeed the engine applies live, so the files
  * line up with the drums exactly as heard. Levels and effects are not
@@ -32,9 +32,10 @@ export function uniqueNames(names: readonly string[]): string[] {
   })
 }
 
-/** Tracks that can be exported: samples with their audio already decoded. */
+/** Tracks that can be exported: drums first, then samples, each with its audio already decoded. */
 export function exportable(tracks: readonly StackTrack[]): StackTrack[] {
-  return tracks.filter((t) => t.loop.kind === 'sample' && !!t.loop.buffer)
+  const loaded = tracks.filter((t) => !!t.loop.buffer)
+  return [...loaded.filter((t) => t.loop.kind === 'drums'), ...loaded.filter((t) => t.loop.kind !== 'drums')]
 }
 
 /** How many of the tracks come from compressed library copies rather than full-quality audio. */
@@ -47,7 +48,7 @@ export type StackExport = { blob: Blob; filename: string; count: number }
 /** Render every exportable track at the master tempo. One track gives a WAV, several a ZIP. */
 export async function exportStack(tracks: readonly StackTrack[], masterBPM: number): Promise<StackExport> {
   const list = exportable(tracks)
-  if (list.length === 0) throw new Error('There are no samples in the stack to export.')
+  if (list.length === 0) throw new Error('There is nothing in the stack to export.')
   const names = uniqueNames(list.map((t) => exportName(t.loop.name, masterBPM)))
   const files: { name: string; blob: Blob }[] = []
   for (const [i, t] of list.entries()) {

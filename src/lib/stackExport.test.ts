@@ -14,13 +14,17 @@ describe('stack export', () => {
     expect(uniqueNames(['a 100bpm.wav', 'b 100bpm.wav', 'a 100bpm.wav', 'a 100bpm.wav'])).toEqual(['a 100bpm.wav', 'b 100bpm.wav', 'a 100bpm (2).wav', 'a 100bpm (3).wav'])
     expect(uniqueNames(['take', 'take'])).toEqual(['take', 'take (2)'])
   })
-  it('exports samples that are loaded, and leaves the drums out', () => {
+  it('exports the drums and the samples that are loaded, drums first', () => {
     const tracks = [
-      { loop: L({ id: 'd', kind: 'drums' }), speed: 1 as const },
       { loop: L({ id: 'a' }), speed: 1 as const },
+      { loop: L({ id: 'd', kind: 'drums' }), speed: 1 as const },
       { loop: L({ id: 'b', buffer: undefined }), speed: 2 as const }, // still loading
+      { loop: L({ id: 'c' }), speed: 2 as const },
     ]
-    expect(exportable(tracks).map((t) => t.loop.id)).toEqual(['a'])
+    expect(exportable(tracks).map((t) => t.loop.id)).toEqual(['d', 'a', 'c'])
+  })
+  it('exports a stack that is only a drum loop', () => {
+    expect(exportable([{ loop: L({ id: 'd', kind: 'drums' }), speed: 1 as const }]).map((t) => t.loop.id)).toEqual(['d'])
   })
   it('counts the tracks that only exist as MP3 copies', () => {
     const tracks = [
