@@ -75,5 +75,6 @@ endfunction()
 
 pp_plugin(Seesaw    "Seesaw"       Sesw seesaw     "Fx;EQ")
 pp_plugin(Iron      "Iron"         Iron iron       "Fx;Dynamics")
-pp_plugin(ValveReel "Valve & Reel" Vlrl valve-reel "Fx;Distortion")
+# "Valve and Reel" on disk and in host lists: an ampersand breaks JUCE's VST3 packaging step.
+pp_plugin(ValveReel "Valve and Reel" Vlrl valve-reel "Fx;Distortion")
 pp_plugin(Throw     "Throw"        Thrw throw      "Fx;Delay")

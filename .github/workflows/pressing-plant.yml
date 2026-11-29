@@ -22,7 +22,7 @@ env:
   PLUGINS: |
     Seesaw|Seesaw|Sesw
     Iron|Iron|Iron
-    ValveReel|Valve & Reel|Vlrl
+    ValveReel|Valve and Reel|Vlrl
     Throw|Throw|Thrw
 
 jobs:

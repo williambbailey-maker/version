@@ -8,7 +8,7 @@ See `.github/workflows/pressing-plant.yml`.
 | --- | --- | --- | --- |
 | Seesaw | Tilt EQ with a movable range, loudness modes, variable-slope cuts | `Sesw` | `plugins/seesaw` |
 | Iron | Coloured limiter / compressor with transformer saturation | `Iron` | `plugins/iron` |
-| Valve & Reel | Tube + tape saturation, opto compressor, tone and emphasis filters | `Vlrl` | `plugins/valve-reel` |
+| Valve & Reel (listed in hosts as "Valve and Reel") | Tube + tape saturation, opto compressor, tone and emphasis filters | `Vlrl` | `plugins/valve-reel` |
 | Throw | Dual delay for performing: glide, note grid, ping-pong, tape, spring | `Thrw` | `plugins/throw` |
 
 Manufacturer code `Prpl`, company "Pressing Plant". **Plugin codes are permanent**: never
